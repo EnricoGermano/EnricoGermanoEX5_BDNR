@@ -47,25 +47,40 @@ def insert_produto(driver):
     valor         = input("Valor: ")
     vendedor_cnpj = input("CNPJ do Vendedor: ")
     with driver.session() as session:
-        session.run("""
-            CREATE (:Produto {
+        resultado = session.run("""
+            MATCH (v:Vendedor {cnpj: $vendedor_cnpj})
+            CREATE (p:Produto {
                 nome: $nome, descricao: $descricao,
                 valor: $valor, vendedor_cnpj: $vendedor_cnpj
-            })""", 
+            })
+            CREATE (v)-[:VENDE]->(p)
+            RETURN p
+        """,
             nome=nome, descricao=descricao,
             valor=valor, vendedor_cnpj=vendedor_cnpj)
-    print("Inserido.")
+
+        if resultado.single() is None:
+            print("Vendedor nao encontrado. Produto nao inserido.")
+            return
+
+    print("Inserido")
 
 def insert_compra(driver):
     print("\n--- Inserir Compra ---")
     cliente_cpf = input("CPF do Cliente: ")
     produto_nome = input("Nome do Produto: ")
     with driver.session() as session:
-        session.run("""
+        resultado = session.run("""
             MATCH (u:Usuario {cpf: $cpf})
             MATCH (p:Produto {nome: $nome})
-            CREATE (u)-[:COMPROU]->(p)
+            CREATE (u)-[r:COMPROU]->(p)
+            RETURN r
         """, cpf=cliente_cpf, nome=produto_nome)
+        
+        if resultado.single() is None:
+            print("Usuario ou Produto nao encontrado. Compra nao inserida.")
+            return
+            
     print("Inserido.")
 
 
